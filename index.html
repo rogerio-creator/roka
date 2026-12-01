@@ -318,11 +318,19 @@ Regras: categoria é uma de: ${INT.join(", ")}. preco é "", "$", "$$" ou "$$$".
 /* lugares reais do OpenStreetMap (funciona em qualquer cidade, sem chave) */
 const CZ={italian:"italiana",pizza:"pizzaria",japanese:"japonesa",sushi:"sushi",brazilian:"brasileira",regional:"regional",burger:"hambúrguer",steak_house:"churrascaria",barbecue:"churrasco",chinese:"chinesa",mexican:"mexicana",arab:"árabe",seafood:"frutos do mar",vegetarian:"vegetariana",coffee_shop:"cafeteria",french:"francesa",portuguese:"portuguesa",international:"internacional",ice_cream:"sorvete"};
 async function osmCidade(nome,c){
+ const ck="roka_osm_"+norm(nome);let j=null;
+ try{const v=JSON.parse(localStorage.getItem(ck)||"null");if(v&&Date.now()-v.t<7*864e5)j=v.j}catch(e){}
+ if(!j)try{j=await fetch("cidade-"+norm(c.n).replace(/[^a-z0-9]+/g,"-")+"-"+c.uf.toLowerCase()+".json").then(r=>r.ok?r.json():null)}catch(e){}
+ if(!j)j=await osmBusca(c);
+ if(!j||!j.elements)throw new Error("Sem conexão para buscar lugares");
+ try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),j}))}catch(e){}
+ return osmMontar(nome,c,j)}
+async function osmBusca(c){
  const R=c.cap?7000:5000,a=`(around:${R},${c.lat},${c.lng})`;
  const q=`[out:json][timeout:50];(nw["tourism"~"^(attraction|museum|viewpoint|gallery|zoo|theme_park|aquarium)$"]["name"]${a};nw["amenity"~"^(bar|pub|biergarten|restaurant|cafe|ice_cream|theatre)$"]["name"]${a};nw["leisure"~"^(park|garden|nature_reserve)$"]["name"]${a};nw["natural"~"^(beach|waterfall)$"]["name"]${a};nw["historic"]["name"]${a};nw["shop"="mall"]["name"]${a};);out center tags 400;`;
  const OV=["https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"],ac=new AbortController();setTimeout(()=>ac.abort(),60000);
- const j=await Promise.any(OV.map(u=>fetch(u,{method:"POST",signal:ac.signal,body:"data="+encodeURIComponent(q)}).then(r=>r.ok?r.json():Promise.reject()).then(x=>x&&x.elements?x:Promise.reject()))).catch(()=>null);ac.abort();
- if(!j||!j.elements)throw new Error("Sem conexão para buscar lugares");
+ return await Promise.any(OV.map(u=>fetch(u,{method:"POST",signal:ac.signal,body:"data="+encodeURIComponent(q)}).then(r=>r.ok?r.json():Promise.reject()).then(x=>x&&x.elements?x:Promise.reject()))).catch(()=>null)}
+function osmMontar(nome,c,j){
  const T=t=>{const am=t.amenity,tu=t.tourism;
   if(am=="bar"||am=="pub"||am=="biergarten")return["Bares","night",90,"Bar"];
   if(am=="restaurant")return["Restaurantes","food",80,"Restaurante"+(t.cuisine?" · "+(CZ[t.cuisine.split(";")[0]]||t.cuisine.split(";")[0].replace(/_/g," ")):"")];
