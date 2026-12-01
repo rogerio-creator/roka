@@ -69,7 +69,7 @@ button{font-family:inherit;color:inherit}
 .shd{display:flex;align-items:center;gap:8px;height:52px}
 .shd .t{flex:1;font-size:14px;font-weight:600}
 .done{border:0;background:var(--acc);color:#fff;border-radius:99px;padding:9px 16px;font-weight:700;display:flex;gap:6px;align-items:center;cursor:pointer;min-height:40px}
-.c img,.c svg{pointer-events:none;-webkit-user-drag:none;user-select:none}.c .vd,.c .tk{pointer-events:auto}
+.c img,.c svg{pointer-events:none;-webkit-user-drag:none;user-select:none}.c .vd,.c .tk{pointer-events:auto}.c a.tk:nth-of-type(2){background:linear-gradient(45deg,#f9a825,#e1306c,#833ab4)}
 .yn{display:flex;justify-content:center;gap:28px;margin-top:14px}.yn button{width:62px;height:62px;border-radius:50%;border:0;background:#fff;font-size:26px;cursor:pointer;box-shadow:0 6px 16px #0f2a1f26}.yn button:active{transform:scale(.92)}
 .deck{position:relative;height:calc(100vh - 230px);max-height:700px;margin-top:6px}
 .c{position:absolute;inset:0;border-radius:28px;overflow:hidden;box-shadow:0 12px 30px #0f2a1f33;touch-action:none;user-select:none;-webkit-user-select:none;background:#222;transition:transform .32s cubic-bezier(.2,.8,.3,1)}
@@ -385,7 +385,7 @@ function osmMontar(nome,c,j){
   if(!n||!isFinite(lat)||seen.has(norm(n)))continue;seen.add(norm(n));
   const [cat,k,min,tipo]=T(t),sc=(t.wikidata?3:0)+(t.wikipedia?3:0)+(t.tourism?1.5:0)+(t.website||t["contact:website"]||t["contact:instagram"]?1:0)+(t.opening_hours?.6:0)+(t.phone||t["contact:phone"]?.4:0);
   const end=[t["addr:street"],t["addr:housenumber"]].filter(Boolean).join(", ")+(t["addr:suburb"]?" - "+t["addr:suburb"]:"");
-  L.push({sc,p:[n,cat,0,"",tipo+(t.description?" · "+t.description.slice(0,60):""),end||c.n,+lat.toFixed(5),+lng.toFixed(5),k,min]})}
+  L.push({sc,p:[n,cat,0,"",tipo+(t.description?" · "+t.description.slice(0,60):""),end||c.n,+lat.toFixed(5),+lng.toFixed(5),k,min,String(t["contact:instagram"]||t.instagram||"").replace(/^.*instagram\.com\//,"").replace(/[@\/?].*$/,"").replace(/^@/,"")]})}
  L.sort((x,y)=>y.sc-x.sc);
  const want=[...st.int],out=[],take=(f,n)=>{for(const x of L){if(out.length>=16||!n)break;if(!out.includes(x)&&f(x)){out.push(x);n--}}};
  want.forEach(w=>take(x=>x.p[1]==w||(w=="Gastronomia"&&/Restaurantes|Cafés/.test(x.p[1]))||(w=="Vida noturna"&&x.p[1]=="Bares"),4));
@@ -437,10 +437,11 @@ function art(k,id){const [a,b]=SKY[k]||SKY.city;const G={
 
 /* ---------- tela 2: swipe ---------- */
 function startDeck(){
- const ps=D[st.dest].p.map((p,i)=>({i,n:p[0],cat:p[1],r:p[2],pr:p[3],d:p[4],end:p[5],lat:p[6],lng:p[7],k:p[8],min:p[9]}));
+ const ps=D[st.dest].p.map((p,i)=>({i,n:p[0],cat:p[1],r:p[2],pr:p[3],d:p[4],end:p[5],lat:p[6],lng:p[7],k:p[8],min:p[9],ig:p[10]||""}));
  ps.sort((a,b)=>(promo(b)?1:0)-(promo(a)?1:0)||(st.int.has(a.cat)?0:1)-(st.int.has(b.cat)?0:1)||b.r-a.r);
  st.total=ps.length;st.deck=ps.reverse();st.hist=[];st.likes=[];drawDeck();
 }
+const igu=p=>p.ig?"https://www.instagram.com/"+encodeURIComponent(p.ig)+"/":"https://www.google.com/search?q="+encodeURIComponent("instagram "+p.n+" "+st.dest.split(" · ")[0]);
 const stars=r=>"★".repeat(Math.round(r))+"☆".repeat(5-Math.round(r));
 function drawDeck(){
  const dk=$("deck");$("sT").textContent=st.likes.length?`${st.likes.length} selecionado${st.likes.length>1?"s":""}`:"Dê swipe para selecionar";
@@ -453,7 +454,7 @@ function drawDeck(){
   ${promo(p)?'<span class="promo">🔥 PROMOÇÃO</span>':""}<span class="stamp y">QUERO</span><span class="stamp n">NÃO</span>
   <div class="inf"><b>${esc(p.n)}</b><div class="meta">${p.r?`<span class="st">${stars(p.r)}</span>${p.r} · `:""}${esc(p.cat)}${p.pr?` · ${p.pr}`:""}</div>
   ${promo(p)?`<div class="ptx">${esc(promo(p))}</div>`:""}<div class="more" hidden>${esc(p.d)}<br>📍 ${esc(p.end)}<br>⏱ cerca de ${p.min>=60?Math.floor(p.min/60)+" h"+(p.min%60?" "+p.min%60+" min":""):p.min+" min"}</div>
-  <a class="tk" href="https://www.tiktok.com/search?q=${encodeURIComponent(p.n+" "+st.dest.split(" · ")[0])}" target="_blank" rel="noopener">▶ Vídeos no TikTok</a><button class="vd">⌃ Ver detalhes</button></div></div>`}).join("");
+  <a class="tk" href="https://www.tiktok.com/search?q=${encodeURIComponent(p.n+" "+st.dest.split(" · ")[0])}" target="_blank" rel="noopener">▶ Vídeos no TikTok</a><a class="tk" href="${igu(p)}" target="_blank" rel="noopener">📸 Instagram</a><button class="vd">⌃ Ver detalhes</button></div></div>`}).join("");
  vis.forEach(p=>photo(dk.querySelector(`.c[data-i="${p.i}"]`),p));
  const c=$("top");c.querySelector(".vd").onclick=e=>{const m=c.querySelector(".more");m.hidden=!m.hidden;e.currentTarget.textContent=m.hidden?"⌃ Ver detalhes":"⌄ Fechar"};
  drag(c);
@@ -475,7 +476,7 @@ const km=(a,b)=>{const h=Math.sin((b.lat-a.lat)*rad/2)**2+Math.cos(a.lat*rad)*Ma
 const fmtKm=v=>v.toFixed(1).replace(".",",")+" km";
 const mov=k=>st.modo=="pe"?{t:Math.max(3,Math.round(k/4.8*60))+" min",m:"🚶"}:st.modo=="carro"?{t:Math.round(k/22*60+6)+" min",m:"🚗"}:k<=2.2?{t:Math.max(3,Math.round(k/4.8*60))+" min",m:"🚶"}:{t:Math.round(k/22*60+6)+" min",m:"🚗"};
 function plan(){
- let pts=st.likes.length?st.likes.slice():D[st.dest].p.slice(0,4).map((p,i)=>({i,n:p[0],cat:p[1],r:p[2],pr:p[3],d:p[4],end:p[5],lat:p[6],lng:p[7],k:p[8],min:p[9]}));
+ let pts=st.likes.length?st.likes.slice():D[st.dest].p.slice(0,4).map((p,i)=>({i,n:p[0],cat:p[1],r:p[2],pr:p[3],d:p[4],end:p[5],lat:p[6],lng:p[7],k:p[8],min:p[9],ig:p[10]||""}));
  const nd=Math.min(dias(),pts.length);
  // vizinho mais próximo
  let cur=pts.reduce((a,b)=>a.lat>b.lat?a:b);const left=new Set(pts),ord=[];
@@ -559,7 +560,7 @@ function drawTrip(){
   const i=st.tab-1,d=days[i],dt=new Date(+ini+i*864e5);
   $("body").innerHTML=`<div class="dh"><b>Dia ${i+1}</b><small>${dt.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"short"})} · ${hm(d[0].t0)}–${hm(d[d.length-1].t1)}</small></div>`+
   d.map((p,j)=>(j?(()=>{const k=km(d[j-1],p);return `<div class="walk"><b>🚶 ${Math.max(3,Math.round(k/4.8*60))} min</b> · 🚗 ~${Math.round(k/22*60+4)} min · ${fmtKm(k)}</div>`})():"")+
-   `<div class="stop"><div class="th" data-i="${p.i}">${art(p.k,"th"+p.i)}</div><div><time>${hm(p.t0)}</time><span class="cat">${esc(p.cat.toUpperCase())}</span><b>${esc(p.n)}</b>${promo(p)?`<span class="promo">🔥 PROMOÇÃO</span><div class="ptx">${esc(promo(p))}</div>`:""}<p>${esc(p.d)}</p><div class="why">💡 ${porque(p)}</div><p>📍 ${esc(p.end)} · <a class="tkl" href="https://www.tiktok.com/search?q=${encodeURIComponent(p.n+" "+st.dest.split(" · ")[0])}" target="_blank" rel="noopener">▶ TikTok</a></p><span class="mv"><button data-a="up" data-j="${j}" aria-label="Subir"${j?"":" disabled"}>↑</button><button data-a="dn" data-j="${j}" aria-label="Descer"${j<d.length-1?"":" disabled"}>↓</button>${st.days.length>1?`<button data-a="dia" data-j="${j}" aria-label="Mudar de dia">⇄</button>`:""}<button data-a="rm" data-j="${j}" aria-label="Tirar do roteiro">✕</button></span></div></div>`).join("")+
+   `<div class="stop"><div class="th" data-i="${p.i}">${art(p.k,"th"+p.i)}</div><div><time>${hm(p.t0)}</time><span class="cat">${esc(p.cat.toUpperCase())}</span><b>${esc(p.n)}</b>${promo(p)?`<span class="promo">🔥 PROMOÇÃO</span><div class="ptx">${esc(promo(p))}</div>`:""}<p>${esc(p.d)}</p><div class="why">💡 ${porque(p)}</div><p>📍 ${esc(p.end)} · <a class="tkl" href="https://www.tiktok.com/search?q=${encodeURIComponent(p.n+" "+st.dest.split(" · ")[0])}" target="_blank" rel="noopener">▶ TikTok</a> · <a class="tkl" href="${igu(p)}" target="_blank" rel="noopener">📸 Instagram</a></p><span class="mv"><button data-a="up" data-j="${j}" aria-label="Subir"${j?"":" disabled"}>↑</button><button data-a="dn" data-j="${j}" aria-label="Descer"${j<d.length-1?"":" disabled"}>↓</button>${st.days.length>1?`<button data-a="dia" data-j="${j}" aria-label="Mudar de dia">⇄</button>`:""}<button data-a="rm" data-j="${j}" aria-label="Tirar do roteiro">✕</button></span></div></div>`).join("")+
   `<div class="modo">${[["auto","Automático"],["pe","🚶 A pé"],["carro","🚗 Carro"]].map(([k,t])=>`<button data-m="${k}" class="${(st.modo||"auto")==k?"on":""}">${t}</button>`).join("")}</div><div class="acts"><button id="otm">✨ Otimizar</button><a href="${gm(d)}" target="_blank" rel="noopener">🗺 Abrir no Google Maps</a></div>`;
   d.forEach(p=>photo($("body").querySelector(`.th[data-i="${p.i}"]`),p));
   $("otm").onclick=()=>{const s0=d[0],left=new Set(d.slice(1)),o=[s0];let cur=s0;while(left.size){let b=null,bd=1e9;for(const p of left){const k=km(cur,p);if(k<bd){bd=k;b=p}}left.delete(b);o.push(b);cur=b}st.days[i]=o;mudou("Rota otimizada pela menor distância")};
