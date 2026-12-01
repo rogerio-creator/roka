@@ -582,6 +582,7 @@ try{const v=JSON.parse(localStorage.getItem("roka_trip")||"null");if(v&&v.days){
 function go(n){st.scr=n;$("s1").hidden=n!=1;$("s2").hidden=n!=2;$("s4").hidden=n!=4;$("foot").hidden=n!=1;scrollTo(0,0);if(n==2&&!st.deck.length&&!st.hist.length)startDeck()}
 $("prox").onclick=async()=>{if(!st.dest){st.open="onde";acc();return toast("Escolha um destino")}
  const key=st.dest+"|"+[...st.int].sort().join(",");
+ if(D[st.dest]&&D[st.dest].key!==key&&!D[st.dest].osm&&!D[st.dest].ia){gerarCidade(st.dest).catch(()=>{});startDeck();go(2);return}
  if(!D[st.dest]||D[st.dest].key!==key){$("loadT").textContent=`Buscando lugares em ${st.dest.split(" · ")[0]}…`;$("loadS").textContent="Passeios, restaurantes e bares reais · pode levar até 30 segundos";$("load").hidden=false;
   try{await gerarCidade(st.dest)}catch(e){$("load").hidden=true;if(!D[st.dest])return toast(e.message=="indisponivel"?"Busca de lugares indisponível aqui":(e.message||"Não deu certo, tente de novo"))}$("load").hidden=true}
  startDeck();go(2)};
