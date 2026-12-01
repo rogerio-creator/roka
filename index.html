@@ -319,7 +319,8 @@ const CZ={italian:"italiana",pizza:"pizzaria",japanese:"japonesa",sushi:"sushi",
 async function osmCidade(nome,c){
  const R=c.cap?9000:6000,a=`(around:${R},${c.lat},${c.lng})`;
  const q=`[out:json][timeout:25];(nwr["tourism"~"^(attraction|museum|viewpoint|gallery|zoo|theme_park|aquarium)$"]["name"]${a};nwr["amenity"~"^(bar|pub|biergarten|restaurant|cafe|ice_cream)$"]["name"]${a};nwr["leisure"~"^(park|garden|nature_reserve)$"]["name"]${a};nwr["natural"~"^(beach|waterfall)$"]["name"]${a};nwr["waterway"="waterfall"]["name"]${a};nwr["historic"~"^(monument|memorial|castle|church|building|fort)$"]["name"]${a};nwr["amenity"="place_of_worship"]["wikidata"]["name"]${a};nwr["shop"="mall"]["name"]${a};nwr["amenity"="theatre"]["name"]${a};);out center tags 400;`;
- const j=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(q)}).then(r=>r.json()).catch(()=>null);
+ const OV=["https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"],ac=new AbortController();setTimeout(()=>ac.abort(),40000);
+ const j=await Promise.any(OV.map(u=>fetch(u,{method:"POST",signal:ac.signal,body:"data="+encodeURIComponent(q)}).then(r=>r.ok?r.json():Promise.reject()).then(x=>x&&x.elements?x:Promise.reject()))).catch(()=>null);ac.abort();
  if(!j||!j.elements)throw new Error("Sem conexão para buscar lugares");
  const T=t=>{const am=t.amenity,tu=t.tourism;
   if(am=="bar"||am=="pub"||am=="biergarten")return["Bares","night",90,"Bar"];
