@@ -317,9 +317,9 @@ Regras: categoria é uma de: ${INT.join(", ")}. preco é "", "$", "$$" ou "$$$".
 /* lugares reais do OpenStreetMap (funciona em qualquer cidade, sem chave) */
 const CZ={italian:"italiana",pizza:"pizzaria",japanese:"japonesa",sushi:"sushi",brazilian:"brasileira",regional:"regional",burger:"hambúrguer",steak_house:"churrascaria",barbecue:"churrasco",chinese:"chinesa",mexican:"mexicana",arab:"árabe",seafood:"frutos do mar",vegetarian:"vegetariana",coffee_shop:"cafeteria",french:"francesa",portuguese:"portuguesa",international:"internacional",ice_cream:"sorvete"};
 async function osmCidade(nome,c){
- const R=c.cap?9000:6000,a=`(around:${R},${c.lat},${c.lng})`;
- const q=`[out:json][timeout:25];(nwr["tourism"~"^(attraction|museum|viewpoint|gallery|zoo|theme_park|aquarium)$"]["name"]${a};nwr["amenity"~"^(bar|pub|biergarten|restaurant|cafe|ice_cream)$"]["name"]${a};nwr["leisure"~"^(park|garden|nature_reserve)$"]["name"]${a};nwr["natural"~"^(beach|waterfall)$"]["name"]${a};nwr["waterway"="waterfall"]["name"]${a};nwr["historic"~"^(monument|memorial|castle|church|building|fort)$"]["name"]${a};nwr["amenity"="place_of_worship"]["wikidata"]["name"]${a};nwr["shop"="mall"]["name"]${a};nwr["amenity"="theatre"]["name"]${a};);out center tags 400;`;
- const OV=["https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"],ac=new AbortController();setTimeout(()=>ac.abort(),40000);
+ const R=c.cap?7000:5000,a=`(around:${R},${c.lat},${c.lng})`;
+ const q=`[out:json][timeout:50];(nw["tourism"~"^(attraction|museum|viewpoint|gallery|zoo|theme_park|aquarium)$"]["name"]${a};nw["amenity"~"^(bar|pub|biergarten|restaurant|cafe|ice_cream|theatre)$"]["name"]${a};nw["leisure"~"^(park|garden|nature_reserve)$"]["name"]${a};nw["natural"~"^(beach|waterfall)$"]["name"]${a};nw["historic"]["name"]${a};nw["shop"="mall"]["name"]${a};);out center tags 400;`;
+ const OV=["https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"],ac=new AbortController();setTimeout(()=>ac.abort(),60000);
  const j=await Promise.any(OV.map(u=>fetch(u,{method:"POST",signal:ac.signal,body:"data="+encodeURIComponent(q)}).then(r=>r.ok?r.json():Promise.reject()).then(x=>x&&x.elements?x:Promise.reject()))).catch(()=>null);ac.abort();
  if(!j||!j.elements)throw new Error("Sem conexão para buscar lugares");
  const T=t=>{const am=t.amenity,tu=t.tourism;
@@ -526,7 +526,7 @@ try{const v=JSON.parse(localStorage.getItem("roka_trip")||"null");if(v&&v.days){
 function go(n){st.scr=n;$("s1").hidden=n!=1;$("s2").hidden=n!=2;$("s4").hidden=n!=4;$("foot").hidden=n!=1;scrollTo(0,0);if(n==2&&!st.deck.length&&!st.hist.length)startDeck()}
 $("prox").onclick=async()=>{if(!st.dest){st.open="onde";acc();return toast("Escolha um destino")}
  const key=st.dest+"|"+[...st.int].sort().join(",");
- if(!D[st.dest]||D[st.dest].key!==key){$("loadT").textContent=`Buscando lugares em ${st.dest.split(" · ")[0]}…`;$("loadS").textContent="Passeios, restaurantes e bares · alguns segundos";$("load").hidden=false;
+ if(!D[st.dest]||D[st.dest].key!==key){$("loadT").textContent=`Buscando lugares em ${st.dest.split(" · ")[0]}…`;$("loadS").textContent="Passeios, restaurantes e bares reais · pode levar até 30 segundos";$("load").hidden=false;
   try{await gerarCidade(st.dest)}catch(e){$("load").hidden=true;if(!D[st.dest])return toast(e.message=="indisponivel"?"Busca de lugares indisponível aqui":(e.message||"Não deu certo, tente de novo"))}$("load").hidden=true}
  startDeck();go(2)};
 $("limpar").onclick=()=>{st.dest=null;st.a=st.b=null;st.quem="Sozinho";st.int.clear();$("q").value=st.q="";$("fica").value="";$("vFica").textContent="Pule se ainda não decidiu";st.open="onde";drawAll()};
